@@ -1,0 +1,63 @@
+create database ss08_ex04
+create table products (
+    product_id serial primary key,
+    product_name varchar(100) not null,
+    price numeric(12, 2) not null,
+    discount_percent numeric(5, 2) default 0
+);
+
+
+insert into products (product_name, price, discount_percent )
+values  ('laptop dell', 20000000, 10),
+        ('điện thoại samsung', 15000000, 20),
+        ('tai nghe bluetooth', 1000000, 60);
+
+
+select *
+from products
+order by product_id;
+
+create or replace procedure calculate_discount (
+    in p_id integer,
+    out p_final_price numeric
+)
+language plpgsql
+as $$
+declare
+    v_price numeric;
+    v_discount_percent numeric;
+begin
+    select price, discount_percent
+    into v_price, v_discount_percent
+    from products
+    where product_id = p_id;
+
+    if not found then
+        raise exception 'sản phẩm không tồn tại';
+    end if;
+
+    v_discount_percent := case
+        when v_discount_percent > 50 then 50
+        else v_discount_percent
+    end;
+
+    p_final_price :=
+        v_price - (v_price * v_discount_percent / 100);
+
+    update products
+    set price = p_final_price
+    where product_id = p_id;
+
+    raise notice
+        'giá sản phẩm sau khuyến mãi là %',
+        p_final_price;
+end;
+$$;
+
+call calculate_discount(1, null);
+call calculate_discount(2, null);
+call calculate_discount(3, null);
+
+select *
+from products
+order by product_id;
